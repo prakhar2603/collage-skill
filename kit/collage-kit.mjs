@@ -114,7 +114,7 @@ export const HELPERS = `
     // dive into a point until it fills the frame: dive("#zoomLayer", 7.0, 1.6, [eyeX, eyeY], 60, [W, H])
     const dive = (sel, at, d, pt, scale, frame) => tl.fromTo(sel, { scale: 1, x: 0, y: 0 }, { scale: scale, x: frame[0] / 2 - pt[0], y: frame[1] / 2 - pt[1], transformOrigin: pt[0] + "px " + pt[1] + "px", duration: d, ease: "expo.in", immediateRender: false }, at);
     const boil = (DUR) => {
-      const bits = Array.from(document.querySelectorAll(".cut, .tag, .sign, .stamp"));
+      const bits = Array.from(document.querySelectorAll(".cut, .tag, .sign, .stamp, .rk-cut, .rk-word"));
       const h = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5; };
       const c = { t: 0 };
       tl.fromTo(c, { t: 0 }, { t: DUR, duration: DUR, ease: "none", immediateRender: true, onUpdate: () => {

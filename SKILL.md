@@ -1,9 +1,61 @@
 ---
 name: collage
-description: Make a Vox-style paper-collage explainer video on any topic. B&W photo cutouts with red sticker borders, torn paper, maps, label tags, marker circles, stop-motion movement, an eye-dive transition. Finds free archive photos, cuts them out, builds the video in HyperFrames and renders an MP4, with a project that opens in HyperFrames Studio. Use when the user types /collage <topic> or asks for a collage, paper cut-out, Vox-style or documentary-style explainer.
+description: Make a paper-collage explainer video on any topic, in two looks. (1) Engraving reel, vertical 9:16 and synced to a voiceover: vintage engravings with white sticker edges, words cut out of magazines letter by letter, crumpled paper, red/blue/yellow paper shapes. (2) Vox-style 16:9: B&W photo cutouts with red borders, torn paper, maps, tags, an eye-dive. Finds free public-domain pieces, cuts them out, animates every piece in code in HyperFrames, renders an MP4. Use when the user types /collage <topic>, gives a script or a voiceover for a collage, or asks for a collage, paper cut-out, engraving, ransom-letter, Vox-style or documentary-style explainer.
 ---
 
 # Collage
+
+There are two kinds of film. Pick one before anything else:
+
+- **Engraving reel** (vertical 1080x1920, synced to a voice). Use it when the user wants a reel, a short, a
+  vertical video, has a script or a voiceover, or asks for engravings, ransom letters or "explainer like this".
+  Follow **Engraving reel** below, then come back to step 6 for checks.
+- **Vox-style film** (16:9, 1920x1080, no voice, 12 to 20 s). The default for a bare `/collage <topic>` with no
+  voice. Follow steps 1 to 7.
+
+If it is not clear, ask once: "Vertical with a voiceover, or a 16:9 film without one?"
+
+## Engraving reel (vertical, synced to a voice)
+
+The example is `examples/sunset` ("Why sunsets are orange", 19 s): read all of `build.mjs` before writing.
+
+1. **Script.** If the user pasted one, use it word for word. Otherwise write 45 to 60 words (about 18 s) from
+   the facts (step 1 below): one idea per sentence, plain words, a last line that lands. Pick 4 to 6 words to
+   cut out in ransom letters, one per scene (in the example: WHITE, BLUE SKY, SUNSET, ORANGE, HOME).
+2. **Voice.** Use the user's recording if they have one (`voice.wav`, convert other formats with ffmpeg). If
+   not, offer a free local AI voice and make it:
+   `npx -y hyperframes@0.8.33 tts script.txt -o voice.wav -v am_michael` (`--list` shows the voices). It needs
+   `pip install kokoro-onnx soundfile` once; if that is not possible, macOS has a voice built in:
+   `say -f script.txt -o voice.aiff && ffmpeg -y -i voice.aiff voice.wav`.
+   If they have their own ElevenLabs or other TTS, they can drop that file in instead.
+3. **Word times.** `npx -y hyperframes@0.8.33 transcribe voice.wav` writes `transcript.json`
+   (`[{ text, start, end }]`). Every entrance in the film is timed from it, so the pieces land on the words.
+   Check the words against the script and fix spellings, or the build's word lookups will miss.
+4. **Pieces: old engravings.** 6 to 9 pieces, one hero per scene plus props. Search for engravings, woodcuts,
+   botanical plates and museum objects, which are public domain or CC0 and suit the look:
+   `node "SKILL_DIR/tools/photos.mjs" search "<thing> engraving" --limit 15`, also try "<thing> MET",
+   "<thing> woodcut", "<thing> antique illustration". Color plates (hand-coloured engravings, Hokusai, botanical
+   prints) look best next to the grey paper.
+5. **Cut out.** `"SKILL_DIR/tools/lift" src/x.jpg cut/x.png` for photos of objects, or
+   `node "SKILL_DIR/tools/cutout.mjs" src/x.jpg cut/x.png --tol 30` for prints on white paper. Look at every
+   cutout before using it; crop away neighbours (another figure, a museum stand) with ffmpeg first.
+6. **Build.** Copy `examples/sunset/build.mjs`, `kit/collage-kit.mjs` and `kit/ransom-kit.mjs` into the project
+   (fix the two imports to `./`), run `sh "SKILL_DIR/tools/sfx.sh" assets/sfx`, then rewrite the scenes. The
+   kit gives you `ground` (crumpled paper drawn by a filter), `sticker` (cutout with a white edge), `ransom` +
+   `ransomIn` (a word cut from magazines, letters landing one by one), `circle`, `half`, `grid`, `news`, `strip`,
+   `doodle`, and from collage-kit `enter`, `pop`, `slam`, `drawRoute`, `boil`.
+   - One scene per sentence or two, each a new sheet sliding over the last (`sheetUp`, `sheetX`). Change the
+     paper colour per scene so the story has a colour arc (the example goes grey, blue, warm, orange).
+   - Each scene: a big flat paper shape (circle or half circle) behind one hero cutout, 2 to 4 props, a
+     newspaper scrap and a pencil grid, doodles, and the ransom word on its spoken word.
+   - Time entrances from the words with the `T("word", n)` helper: a piece lands on the word that names it.
+   - Keep words and heroes inside x 60 to 1020 and y 230 to 1450 (Instagram and TikTok cover the rest).
+7. **Render with the voice.** Render at 4K for crisp edges, scale down, then mix:
+   `npx -y hyperframes@0.8.33 render . --resolution portrait-4k --fps 30 --quality high --crf 12 -o renders/4k.mp4`
+   `ffmpeg -y -i renders/4k.mp4 -vf scale=1080:1920:flags=lanczos -c:v libx264 -crf 14 -pix_fmt yuv420p -an renders/video.mp4`
+   `node "SKILL_DIR/tools/mix.mjs" renders/video.mp4 renders/<topic>.mp4 <duration> --voice voice.wav`
+
+## Vox-style film
 
 You are making a 12 to 20 second paper-collage explainer (16:9, 1920x1080, no voice) about the user's topic.
 The finished project is an MP4 plus a HyperFrames project the user can open in HyperFrames Studio.
